@@ -1,9 +1,0 @@
-net.minecraft.client.Camera|\(|rotation|position|detached
-net.minecraft.client.renderer.GameRenderer|Fov|renderLevel|bobView|bobHurt|render\(
-net.minecraft.world.level.Level|DayTime|TimeOfDay|SunAngle|getGameTime
-net.minecraft.client.multiplayer.ClientLevel|DayTime|setTime|TimeOfDay|getSky|StarBrightness
-net.minecraft.client.gui.Gui|void render|renderHotbar|renderCameraOverlays
-net.minecraft.client.gui.screens.Screen|renderBackground|void render|tick|renderBlurred|renderTransparent
-net.minecraft.client.gui.components.AbstractSliderButton|\(|value
-net.minecraft.client.DeltaTracker|float|getGame
-net.minecraft.client.Options|cameraType|CameraType|hideGui|fov\(

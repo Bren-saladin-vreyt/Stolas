@@ -1,0 +1,22 @@
+# Stolas
+
+Photo mode buat Minecraft (Fabric 1.21.11, client-side). Dibikin enak dipake di HP (Zalith + MobileGlues), dan cocok dipasangin sama SvregSky Shader.
+
+Namanya dari Stolas, pangeran berwujud burung hantu di Ars Goetia, ahli astronomi dan bintang-bintang.
+
+## Cara pakai
+
+Buka **panel foto**: tombol **K** (tambahin tombol "K" di layout kontrol Zalith), **Esc → Stolas** (pojok kiri atas), atau `/stolas`.
+Panelnya nempel di bawah layar, dunia tetap kelihatan.
+
+- **FOV**: zoom in (angka kecil) / lebar (angka besar). Tangan pemain nggak ikut berubah.
+- **Kemiringan**: miringin kamera buat angle sinematik.
+- **Jarak / Putar / Tinggi**: kamera orang ketiga bebas, ngorbit di sekitar karakter kamu (otomatis pindah ke orang ketiga). Tombol **Kamera** buat ganti 1 / belakang / depan.
+- **Jam**: ganti waktu cuma di layar kamu (pagi, golden hour, malam). Server, mob, dan tanaman tetap pakai jam asli. Shaderpack ikut.
+- **Grid**: garis 3x3 buat komposisi (ikut kefoto, matiin sebelum jepret).
+- **Bar**: bar hitam sinematik atas-bawah.
+- **HUD**: sembunyiin hotbar dll (kayak F1) tapi bar sinematik tetap ada.
+
+Efek tetap jalan pas panel ditutup: atur → **Tutup** → foto pakai **F2**. Balikin normal: **Reset** atau `/stolas reset` (otomatis juga tiap masuk dunia).
+
+Download: tab **Releases → latest**. Butuh Fabric API.
