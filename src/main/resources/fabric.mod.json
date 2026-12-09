@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"id": "stolas",
+	"version": "${version}",
+	"name": "Stolas",
+	"description": "Photo mode buat Minecraft: FOV, kemiringan kamera, kamera orang ketiga bebas, jam visual, grid dan bar sinematik. Client-side, enak dipake di HP (Zalith + MobileGlues).",
+	"authors": ["Bren"],
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["com.svreg.stolas.Stolas"]
+	},
+	"depends": {
+		"fabricloader": ">=0.16.0",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
