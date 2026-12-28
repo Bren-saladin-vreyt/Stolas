@@ -16,7 +16,10 @@ import java.util.Locale;
  */
 public class PhotoScreen extends Screen {
 	private static final int ROW = 22;
+	/** halaman yang kebuka: false = Kamera, true = Waktu. Diinget selama game nyala */
+	private static boolean waktu = false;
 	private int px, py, pw, ph;
+	private ValueSlider jam, senja, malam;
 	private Button camBtn, gridBtn, barsBtn, hudBtn;
 
 	public PhotoScreen() {
@@ -30,7 +33,7 @@ public class PhotoScreen extends Screen {
 	@Override
 	protected void init() {
 		pw = Math.min(this.width - 12, 430);
-		ph = 4 * ROW + 8;
+		ph = (waktu ? 3 : 4) * ROW + 8;
 		px = this.width / 2 - pw / 2;
 		py = this.height - ph - 6;
 
@@ -39,6 +42,31 @@ public class PhotoScreen extends Screen {
 		int c1 = px + gap, c2 = px + gap * 2 + cw;
 		int y = py + 4;
 
+		// pilihan halaman, nempel di atas panel sebelah kanan
+		tab(px + pw - 126, "Kamera", false);
+		tab(px + pw - 62, "Waktu", true);
+
+		if (waktu) {
+			halamanWaktu(c1, c2, y, cw);
+			y += 2 * ROW;
+		} else {
+			halamanKamera(c1, c2, y, cw);
+			y += 3 * ROW;
+		}
+		tombol(y);
+	}
+
+	private void tab(int x, String nama, boolean ke) {
+		Button b = this.addRenderableWidget(Button.builder(Component.literal(nama), q -> {
+					waktu = ke;
+					this.rebuildWidgets();
+				})
+				.pos(x, py - 18).size(62, 16)
+				.build());
+		b.active = waktu != ke;
+	}
+
+	private void halamanKamera(int c1, int c2, int y, int cw) {
 		// baris 1: FOV, kemiringan
 		this.addRenderableWidget(new ValueSlider(c1, y, cw, 20, 10, 120, 1,
 				() -> PhotoState.fovOn ? PhotoState.fov : this.minecraft.options.fov().get(),
@@ -78,16 +106,66 @@ public class PhotoScreen extends Screen {
 					orbitTouched();
 				},
 				v -> "Tinggi: " + (int) v + "°"));
-		this.addRenderableWidget(new ValueSlider(c2, y, cw, 20, 0, 23950, 50,
-				() -> PhotoState.timeOn ? PhotoState.time : (this.minecraft.level != null ? Math.floorMod(this.minecraft.level.getDayTime(), 24000L) : 6000),
-				v -> {
-					PhotoState.time = (long) v;
-					PhotoState.timeOn = true;
-				},
-				v -> PhotoState.timeOn ? "Jam: " + PhotoState.clock((long) v) : "Jam: Asli"));
+		jam = this.addRenderableWidget(sliderJam(c2, y, cw));
+	}
 
-		// baris 4: tombol
+	/** jam + suasana harian shader Nerub-D-Wind. Di shader lain yang ngaruh cuma jam dan bentuk bulannya */
+	private void halamanWaktu(int c1, int c2, int y, int cw) {
+		// baris 1: jam, selebar panel biar gampang digeser halus
+		jam = this.addRenderableWidget(sliderJam(c1, y, c2 + cw - c1));
+
+		// baris 2: senja, malam. Posisi 0 = ikut hari
 		y += ROW;
+		senja = this.addRenderableWidget(new ValueSlider(c1, y, cw, 20, 0, Moods.SENJA.length, 1,
+				() -> PhotoState.senja + 1,
+				v -> {
+					PhotoState.pickSenja((int) v - 1, realDay());
+					syncWaktu(senja);
+				},
+				v -> PhotoState.senja >= 0 ? "Senja: " + Moods.SENJA[PhotoState.senja] : "Senja: Ikut hari (" + Moods.SENJA[Moods.senja(shownDay())] + ")"));
+		senja.setTooltip(Tooltip.create(Component.literal("Senja Harian shader Nerub-D-Wind. Langsung loncat ke jam senja.")));
+		malam = this.addRenderableWidget(new ValueSlider(c2, y, cw, 20, 0, Moods.MALAM.length, 1,
+				() -> PhotoState.malam + 1,
+				v -> {
+					PhotoState.pickMalam((int) v - 1, realDay());
+					syncWaktu(malam);
+				},
+				v -> PhotoState.malam >= 0 ? "Malam: " + Moods.MALAM[PhotoState.malam] : "Malam: Ikut hari (" + Moods.MALAM[Moods.malam(shownDay())] + ")"));
+		malam.setTooltip(Tooltip.create(Component.literal("Malam Harian shader Nerub-D-Wind. Langsung loncat ke tengah malam.")));
+	}
+
+	private ValueSlider sliderJam(int x, int y, int w) {
+		return new ValueSlider(x, y, w, 20, 0, 23950, 50,
+				() -> PhotoState.timeOn ? PhotoState.time : Math.floorMod(realTime(), 24000L),
+				v -> PhotoState.setTime((long) v, realDay()),
+				v -> PhotoState.timeOn ? "Jam: " + PhotoState.clock((long) v) : "Jam: Asli");
+	}
+
+	/** waktu asli dunia dari server, bukan jam visual */
+	private long realTime() {
+		return this.minecraft.level != null ? this.minecraft.level.getLevelData().getDayTime() : 6000L;
+	}
+
+	private long realDay() {
+		return Math.floorDiv(realTime(), 24000L);
+	}
+
+	private long shownDay() {
+		return PhotoState.timeOn ? PhotoState.day : realDay();
+	}
+
+	/** satu slider waktu digeser: yang lain ikut nyesuaiin tulisannya (yang lagi digeser jangan diganggu) */
+	private void syncWaktu(ValueSlider kecuali) {
+		for (ValueSlider s : new ValueSlider[]{jam, senja, malam}) {
+			if (s != null && s != kecuali) {
+				s.sync();
+			}
+		}
+	}
+
+	/** baris paling bawah: tombol, sama di dua halaman */
+	private void tombol(int y) {
+		int gap = 6;
 		int bw = (pw - gap * 7) / 6;
 		int x = px + gap;
 		camBtn = this.addRenderableWidget(Button.builder(Component.empty(), b -> {

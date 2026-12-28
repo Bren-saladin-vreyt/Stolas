@@ -13,6 +13,7 @@ Panelnya nempel di bawah layar, dunia tetap kelihatan.
 - **Kemiringan**: miringin kamera buat angle sinematik.
 - **Jarak / Putar / Tinggi**: kamera orang ketiga bebas, ngorbit di sekitar karakter kamu (otomatis pindah ke orang ketiga). Tombol **Kamera** buat ganti 1 / belakang / depan.
 - **Jam**: ganti waktu cuma di layar kamu (pagi, golden hour, malam). Server, mob, dan tanaman tetap pakai jam asli. Shaderpack ikut.
+- Halaman **Waktu** (tombol di atas panel): slider jam yang lebih lebar, plus pilihan **Senja** dan **Malam** harian dari shader **Nerub-D-Wind**. Pilih Senja langsung loncat ke jam senja, pilih Malam langsung ke tengah malam, dan dua-duanya bisa digabung bebas. Di shader lain yang berubah cuma jam dan bentuk bulannya.
 - **Grid**: garis 3x3 buat komposisi (ikut kefoto, matiin sebelum jepret).
 - **Bar**: bar hitam sinematik atas-bawah.
 - **HUD**: sembunyiin hotbar dll (kayak F1) tapi bar sinematik tetap ada.

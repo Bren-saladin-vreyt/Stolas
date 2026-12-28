@@ -10,6 +10,7 @@ import java.util.function.DoubleSupplier;
 /** slider angka umum: geser buat ganti nilai, tulisan di tengah nunjukin nilainya */
 public class ValueSlider extends AbstractSliderButton {
 	private final double min, max, step;
+	private final DoubleSupplier getter;
 	private final DoubleConsumer setter;
 	private final DoubleFunction<String> label;
 
@@ -19,6 +20,7 @@ public class ValueSlider extends AbstractSliderButton {
 		this.min = min;
 		this.max = max;
 		this.step = step;
+		this.getter = getter;
 		this.setter = setter;
 		this.label = label;
 		updateMessage();
@@ -31,6 +33,12 @@ public class ValueSlider extends AbstractSliderButton {
 	private double real() {
 		double v = min + this.value * (max - min);
 		return Math.round(v / step) * step;
+	}
+
+	/** samain lagi dengan nilai aslinya (dipanggil pas slider lain ngubah nilai ini) */
+	public void sync() {
+		this.value = clamp01((getter.getAsDouble() - min) / (max - min));
+		updateMessage();
 	}
 
 	@Override
