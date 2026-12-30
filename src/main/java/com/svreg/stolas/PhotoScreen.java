@@ -109,7 +109,7 @@ public class PhotoScreen extends Screen {
 		jam = this.addRenderableWidget(sliderJam(c2, y, cw));
 	}
 
-	/** jam + suasana harian shader Nerub-D-Wind. Di shader lain yang ngaruh cuma jam dan bentuk bulannya */
+	/** jam + suasana harian shader Tasogare. Di shader lain yang ngaruh cuma jam dan bentuk bulannya */
 	private void halamanWaktu(int c1, int c2, int y, int cw) {
 		// baris 1: jam, selebar panel biar gampang digeser halus
 		jam = this.addRenderableWidget(sliderJam(c1, y, c2 + cw - c1));
@@ -123,7 +123,7 @@ public class PhotoScreen extends Screen {
 					syncWaktu(senja);
 				},
 				v -> PhotoState.senja >= 0 ? "Senja: " + Moods.SENJA[PhotoState.senja] : "Senja: Ikut hari (" + Moods.SENJA[Moods.senja(shownDay())] + ")"));
-		senja.setTooltip(Tooltip.create(Component.literal("Senja Harian shader Nerub-D-Wind. Langsung loncat ke jam senja.")));
+		senja.setTooltip(Tooltip.create(Component.literal("Senja Harian shader Tasogare. Langsung loncat ke jam senja.")));
 		malam = this.addRenderableWidget(new ValueSlider(c2, y, cw, 20, 0, Moods.MALAM.length, 1,
 				() -> PhotoState.malam + 1,
 				v -> {
@@ -131,7 +131,7 @@ public class PhotoScreen extends Screen {
 					syncWaktu(malam);
 				},
 				v -> PhotoState.malam >= 0 ? "Malam: " + Moods.MALAM[PhotoState.malam] : "Malam: Ikut hari (" + Moods.MALAM[Moods.malam(shownDay())] + ")"));
-		malam.setTooltip(Tooltip.create(Component.literal("Malam Harian shader Nerub-D-Wind. Langsung loncat ke tengah malam.")));
+		malam.setTooltip(Tooltip.create(Component.literal("Malam Harian shader Tasogare. Langsung loncat ke tengah malam.")));
 	}
 
 	private ValueSlider sliderJam(int x, int y, int w) {

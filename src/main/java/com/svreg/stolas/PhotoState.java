@@ -21,7 +21,7 @@ public final class PhotoState {
 	/** jam visual: waktu cuma berubah di layar kamu (server nggak ikut). Dalam tick, 0 = jam 06:00 */
 	public static volatile boolean timeOn = false;
 	public static volatile long time = 6000;
-	/** suasana pilihan dari shader Nerub-D-Wind (indeks di Moods), -1 = ikut hari dunia */
+	/** suasana pilihan dari shader Tasogare (indeks di Moods), -1 = ikut hari dunia */
 	public static volatile int senja = -1;
 	public static volatile int malam = -1;
 	/** hari dunia yang dipakai jam visual (nentuin suasana dan bentuk bulan) */

@@ -1,13 +1,13 @@
 package com.svreg.stolas;
 
 /**
- * Suasana harian Nerub-D-Wind. Shader-nya milih senja dan malam dari nomor hari dunia, jadi buat dapet suasana tertentu
+ * Suasana harian Tasogare. Shader-nya milih senja dan malam dari nomor hari dunia, jadi buat dapet suasana tertentu
  * kita tinggal cari hari yang cocok. Hitungannya HARUS sama persis dengan lib/mood.glsl (moodInit dan nightInit):
  * kalau jadwal di shader diganti, ganti juga di sini.
  */
 public final class Moods {
 	public static final String[] SENJA = {"Klasik", "Persik", "Mawar", "Zamrud", "Fantasi", "Bara", "Mimpi"};
-	public static final String[] MALAM = {"Fantasi", "Tosca", "Hening", "Purnama", "Nebula"};
+	public static final String[] MALAM = {"Fantasi", "Tosca", "Hening", "Aurora", "Nebula"};
 
 	/** jam yang paling pas buat masing-masing (tick) */
 	public static final long JAM_SENJA = 11500, JAM_MALAM = 17500;
@@ -25,7 +25,7 @@ public final class Moods {
 	/** malam hari ke-d (indeks MALAM) */
 	public static int malam(long d) {
 		if (d > 0 && d % 8 == 0) {
-			return 3; // bulan purnama
+			return 3; // Aurora, tiap bulan purnama
 		}
 		long c = Math.floorDiv(d, 20L);
 		long s = Math.floorMod((d - c * 20) * (7 + 2 * Math.floorMod(c * 3 + 2, 4L)) + Math.floorMod(c * 11 + 3, 20L), 20L);
