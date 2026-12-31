@@ -21,7 +21,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Stolas: photo mode. Panel foto lewat tombol K, Esc -> tombol Stolas, atau /stolas.
- * /stolas reset buat balikin semua ke normal.
+ * /stolas reset buat balikin semua ke normal, /stolas suara buat nyala-matiin suara lubang hitam.
  */
 public class Stolas implements ClientModInitializer {
 	public static final String MOD_ID = "stolas";
@@ -36,6 +36,7 @@ public class Stolas implements ClientModInitializer {
 		keyPanel = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.stolas.panel", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, KeyMapping.Category.MISC));
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			LubangHitam.tick(mc);
 			if (openNextTick && mc.screen == null) {
 				openNextTick = false;
 				mc.setScreen(new PhotoScreen());
@@ -69,6 +70,11 @@ public class Stolas implements ClientModInitializer {
 						.then(ClientCommandManager.literal("reset").executes(c -> {
 							PhotoState.reset();
 							c.getSource().sendFeedback(Component.literal("§d[Stolas]§r Semua balik normal"));
+							return 1;
+						}))
+						.then(ClientCommandManager.literal("suara").executes(c -> {
+							LubangHitam.setNyala(!LubangHitam.nyala());
+							c.getSource().sendFeedback(Component.literal("§d[Stolas]§r Suara lubang hitam: " + (LubangHitam.nyala() ? "ON" : "OFF")));
 							return 1;
 						}))
 		));
