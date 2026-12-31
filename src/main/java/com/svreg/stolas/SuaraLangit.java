@@ -26,8 +26,8 @@ import java.util.Properties;
  */
 public final class SuaraLangit {
 	/**
-	 * Satu tamu: malamnya (indeks Moods.MALAM), arahnya di bola langit yang ikut muter sama matahari (HARUS sama dengan hC / gC di
-	 * nightSky, lib/sky.glsl), dan sudut dari crosshair (derajat): di dalam penuh suaranya penuh, di luar hilang tinggal samarnya.
+	 * Satu tamu: malamnya (indeks Moods.MALAM), arahnya di bola langit yang ikut muter sama matahari (HARUS sama dengan hC / gC /
+	 * pC di lib/sky.glsl), dan sudut dari crosshair (derajat): di dalam penuh suaranya penuh, di luar hilang tinggal samarnya.
 	 */
 	private static final class Tamu {
 		private final int malam;
@@ -53,6 +53,7 @@ public final class SuaraLangit {
 	private static final Tamu[] TAMU = {
 			new Tamu(2, -0.6382, -0.6183, 0.4587, 5.0, 24.0, "lubang_hitam", "ruang", 0.55f),
 			new Tamu(0, -0.7189, -0.2440, 0.6508, 12.0, 36.0, "galaksi", "galaksi_ruang", 0.24f),
+			new Tamu(4, -0.6000, -0.6400, 0.4800, 11.0, 34.0, "nebula", "nebula_ruang", 0.28f),
 	};
 
 	/** seberapa kenceng raungannya selama belum ditatap, dan sisa suaranya kalau ketutup blok */

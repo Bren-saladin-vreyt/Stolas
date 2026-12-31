@@ -32,5 +32,22 @@
 				"stream": true
 			}
 		]
+	},
+	"nebula": {
+		"subtitle": "subtitles.stolas.nebula",
+		"sounds": [
+			{
+				"name": "stolas:nebula",
+				"stream": true
+			}
+		]
+	},
+	"nebula_ruang": {
+		"sounds": [
+			{
+				"name": "stolas:nebula_ruang",
+				"stream": true
+			}
+		]
 	}
 }
