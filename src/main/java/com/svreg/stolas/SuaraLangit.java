@@ -173,7 +173,8 @@ public final class SuaraLangit {
 			if (pandang.y < 0.0) {
 				tinggi = Math.toRadians(15.0);
 			}
-			arah = new Vec3(AURORA_X * Math.cos(tinggi), Math.sin(tinggi), AURORA_Z * Math.cos(tinggi));
+			Vec3 tujuan = new Vec3(AURORA_X * Math.cos(tinggi), Math.sin(tinggi), AURORA_Z * Math.cos(tinggi));
+			arah = t.arah.lerp(tujuan, 0.15).normalize(); // geser pelan, jangan loncat telinga
 		} else {
 			arah = new Vec3(t.cx * sx - t.cy * sy, t.cx * sy + t.cy * sx, t.cz).normalize();
 		}
