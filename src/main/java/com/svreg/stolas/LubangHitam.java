@@ -4,6 +4,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -20,8 +21,8 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /**
- * Suara lubang hitam: tiap malam Hening di shader Tasogare, lubang hitamnya "bersuara" pas ditatap. Makin pas crosshair-nya
- * makin kenceng, dan hilang pelan pas buang muka. Posisinya HARUS sama dengan hC di lib/sky.glsl (nightSky, LUBANG_HITAM).
+ * Suara lubang hitam: tiap malam Hening di shader Tasogare, dari arah lubang hitamnya kedengeran raungan jauh yang samar. Pas ditatap
+ * raungannya menguat dan udara di sekeliling pemain ikut bergetar, terus mereda pelan pas buang muka. Posisinya HARUS sama dengan hC di lib/sky.glsl (nightSky, LUBANG_HITAM).
  */
 public final class LubangHitam {
 	/** arah lubang hitam di bola langit yang ikut muter sama matahari */
@@ -29,14 +30,24 @@ public final class LubangHitam {
 	/** sudut dari crosshair (derajat): di dalam PENUH suaranya penuh, di luar HILANG senyap */
 	private static final double PENUH = 5.0, HILANG = 24.0;
 
-	private static final SoundEvent SUARA = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(Stolas.MOD_ID, "lubang_hitam"));
+	/** seberapa kenceng raungannya selama belum ditatap, dan sisa suaranya kalau ketutup blok */
+	private static final float SAMAR = 0.13f, KETUTUP = 0.22f;
+
+	private static final SoundEvent SUARA = suara("lubang_hitam"), RUANG = suara("ruang");
 	private static final Path SETELAN = FabricLoader.getInstance().getConfigDir().resolve("stolas.properties");
 	private static boolean nyala = bacaSetelan();
-	private static Gema gema;
+	private static Gema gema, ruang;
+	/** hasil hitungan tick ini: arah lubang hitam, seberapa kelihatan (0-1), dan seberapa ditatap (0-1) */
+	private static Vec3 arah = Vec3.ZERO;
+	private static float kelihatan, ditatap;
 	private static boolean tasogare;
 	private static int cekShader;
 
 	private LubangHitam() {
+	}
+
+	private static SoundEvent suara(String nama) {
+		return SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(Stolas.MOD_ID, nama));
 	}
 
 	public static boolean nyala() {
@@ -74,6 +85,7 @@ public final class LubangHitam {
 	public static void tick(Minecraft mc) {
 		if (mc.level == null || mc.player == null) {
 			gema = null;
+			ruang = null;
 			return;
 		}
 		// shader yang kepasang dibaca dari setelan Iris, tiap 3 detik: tanpa Tasogare nggak ada lubang hitamnya
@@ -82,25 +94,36 @@ public final class LubangHitam {
 			Properties iris = baca(FabricLoader.getInstance().getConfigDir().resolve("iris.properties"));
 			tasogare = !"false".equals(iris.getProperty("enableShaders")) && iris.getProperty("shaderPack", "").toLowerCase().contains("tasogare");
 		}
-		float target = nyala && tasogare ? tatapan(mc) : 0f;
-		if (target > 0.01f && (gema == null || gema.isStopped() || !mc.getSoundManager().isActive(gema))) {
-			gema = new Gema();
-			mc.getSoundManager().play(gema);
+		kelihatan = 0f;
+		ditatap = 0f;
+		if (nyala && tasogare) {
+			hitung(mc);
 		}
-		if (gema != null) {
-			gema.target = target;
-		}
+		gema = putar(mc, gema, SUARA, true, kelihatan * (SAMAR + (1f - SAMAR) * ditatap));
+		ruang = putar(mc, ruang, RUANG, false, kelihatan * ditatap * 0.55f);
 	}
 
-	/** 0 = nggak kelihatan / nggak ditatap, 1 = pas di crosshair */
-	private static float tatapan(Minecraft mc) {
+	private static Gema putar(Minecraft mc, Gema g, SoundEvent bunyi, boolean dariArah, float target) {
+		if (target > 0.01f && (g == null || g.isStopped() || !mc.getSoundManager().isActive(g))) {
+			g = new Gema(bunyi, dariArah);
+			g.pindah(mc);
+			mc.getSoundManager().play(g);
+		}
+		if (g != null) {
+			g.target = target;
+			g.pindah(mc);
+		}
+		return g;
+	}
+
+	private static void hitung(Minecraft mc) {
 		Level level = mc.level;
 		if (level.dimension() != Level.OVERWORLD) {
-			return 0f;
+			return;
 		}
 		long waktu = level.getDayTime();
 		if (Moods.malam(Math.floorDiv(waktu, 24000L)) != 2) {
-			return 0f; // cuma malam Hening
+			return; // cuma malam Hening
 		}
 		// tempat matahari, rumus Minecraft
 		double f = Math.floorMod(waktu, 24000L) / 24000.0 - 0.25;
@@ -109,19 +132,20 @@ public final class LubangHitam {
 		double sx = -Math.sin(a), sy = Math.cos(a);
 		// di shader dia muncul pelan-pelan antara -0.25 dan -0.38
 		double k = halus((-sy - 0.25) / 0.13) * (1.0 - level.getRainLevel(1f));
-		if (k <= 0.0) {
-			return 0f;
-		}
-		Vec3 arah = new Vec3(CX * sx - CY * sy, CX * sy + CY * sx, CZ).normalize();
-		double sudut = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, mc.player.getViewVector(1f).dot(arah)))));
-		k *= halus((HILANG - sudut) / (HILANG - PENUH));
-		if (k <= 0.0 || arah.y < 0.0) {
-			return 0f;
-		}
-		// ketutup blok (atap, gunung, pohon): senyap
+		arah = new Vec3(CX * sx - CY * sy, CX * sy + CY * sx, CZ).normalize();
+		// di dalam ruangan atau gua: senyap
 		Vec3 mata = mc.player.getEyePosition();
+		if (k <= 0.0 || arah.y < 0.0 || !level.canSeeSky(BlockPos.containing(mata))) {
+			return;
+		}
+		// ketutup gunung atau pohon: tinggal sisanya
 		HitResult kena = level.clip(new ClipContext(mata, mata.add(arah.scale(128.0)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
-		return kena.getType() == HitResult.Type.MISS ? (float) k : 0f;
+		if (kena.getType() != HitResult.Type.MISS) {
+			k *= KETUTUP;
+		}
+		double sudut = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, mc.player.getViewVector(1f).dot(arah)))));
+		kelihatan = (float) k;
+		ditatap = (float) halus((HILANG - sudut) / (HILANG - PENUH));
 	}
 
 	private static double halus(double x) {
@@ -129,17 +153,29 @@ public final class LubangHitam {
 		return x * x * (3.0 - 2.0 * x);
 	}
 
-	/** suara yang diulang terus, volumenya ngejar target pelan-pelan biar nggak kaget */
+	/** suara yang diulang terus. Volumenya ngejar target pelan-pelan, kayak suara jauh yang kebawa angin */
 	private static final class Gema extends AbstractTickableSoundInstance {
+		private final boolean dariArah;
 		private float target;
 
-		private Gema() {
-			super(SUARA, SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
+		private Gema(SoundEvent bunyi, boolean dariArah) {
+			super(bunyi, SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
+			this.dariArah = dariArah;
 			this.looping = true;
 			this.delay = 0;
 			this.volume = 0f;
-			this.relative = true;
+			this.relative = !dariArah;
 			this.attenuation = SoundInstance.Attenuation.NONE;
+		}
+
+		/** sumbernya selalu di arah lubang hitam dari pemain: pas nengok, suaranya pindah telinga */
+		private void pindah(Minecraft mc) {
+			if (this.dariArah && mc.player != null) {
+				Vec3 p = mc.player.getEyePosition().add(arah.scale(24.0));
+				this.x = p.x;
+				this.y = p.y;
+				this.z = p.z;
+			}
 		}
 
 		@Override
@@ -149,11 +185,9 @@ public final class LubangHitam {
 
 		@Override
 		public void tick() {
-			// naik sekitar 2,5 detik, turun sekitar 2 detik
 			float beda = this.target - this.volume;
-			this.volume += Math.max(-0.025f, Math.min(0.02f, beda));
-			this.pitch = 0.94f + 0.06f * this.volume;
-			if (this.target <= 0.01f && this.volume <= 0.005f) {
+			this.volume += beda * (beda > 0f ? 0.035f : 0.045f);
+			if (this.target <= 0.01f && this.volume <= 0.006f) {
 				this.stop();
 			}
 		}

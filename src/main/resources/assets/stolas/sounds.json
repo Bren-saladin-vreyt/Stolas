@@ -2,5 +2,8 @@
 	"lubang_hitam": {
 		"subtitle": "subtitles.stolas.lubang_hitam",
 		"sounds": [{"name": "stolas:lubang_hitam", "stream": true}]
+	},
+	"ruang": {
+		"sounds": [{"name": "stolas:ruang", "stream": true}]
 	}
 }

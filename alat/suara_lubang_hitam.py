@@ -1,40 +1,43 @@
-# Suara lubang hitam Tasogare: seluruhnya sintesis, dan nyambung mulus waktu diulang (semua gelombang & derau genap satu putaran)
-import numpy as np
+# Suara lubang hitam Tasogare, versi jauh. Seluruhnya sintesis dari derau (bukan rekaman orang), dan tiap berkas nyambung mulus waktu diulang.
+#   lubang_hitam.ogg : MONO, datang dari arah lubang hitamnya (raungan, gemuruh)
+#   ruang.ogg        : STEREO, udara malam yang ikut bergetar di sekeliling pemain
+import numpy as np, subprocess, sys
 from scipy.io import wavfile
-SR=44100; T=24.0; N=int(SR*T); t=np.arange(N)/SR; rng=np.random.RandomState(7)
-q=lambda f:round(f*T)/T                                   # frekuensi dibulatkan supaya genap
-lfo=lambda n,p=0:np.sin(2*np.pi*(n*t/T+p))                # n putaran per lagu
-def ton(f,mod=0,h=((1,1),)): ph=2*np.pi*q(f)*t+mod; return sum(a*np.sin(k*ph) for k,a in h)
-def derau(lo,hi,seed):                                    # derau melingkar, disaring di ranah frekuensi
-    r=np.random.RandomState(seed); fr=np.fft.rfftfreq(N,1/SR); A=np.exp(-np.log2(np.maximum(fr,1)/np.sqrt(lo*hi))**2/(2*(np.log2(hi/lo)/2.4)**2))/np.sqrt(np.maximum(fr,1)); x=np.fft.irfft(A*np.exp(2j*np.pi*r.rand(len(fr))),N); return x/np.abs(x).max()
-def pan(x,p): return np.stack([x*np.sqrt(.5-.5*p),x*np.sqrt(.5+.5*p)],1)
-H=[(k,1/k**1.25) for k in range(1,9)]
-o=np.zeros((N,2))
-napas=(.5-.5*np.cos(2*np.pi*t*2/T))**1.4                  # dua tarikan napas per putaran (12 detik)
-kering=np.zeros((N,2)); basah=np.zeros((N,2))
-# 1. dengung dasar, harmoniknya terbuka pas "menarik napas" (kebawa sampai speaker HP)
-for f,p,a in((41.2,-.4,.42),(41.7,.4,.42),(58.3,0,.26),(61.7,.15,.22)):
-    ph=2*np.pi*q(f)*t+.9*lfo(2,p); pus=130+430*napas
-    x=sum(np.exp(-(np.log2(k*f/pus)/.85)**2)*np.sin(k*ph+k*k*.7)/k**.35 for k in range(2,17))*(.25+.75*napas)
-    kering+=pan((.55*np.sin(ph)+.62*x)*a,p)
-# 2. geraman yang bergetar kasar
-kering+=pan(derau(80,340,1)*(.10+.55*napas)*(.6+.4*np.sin(2*np.pi*q(17)*t)),-.1)
-# 3. rintihan: meluncur turun, sumbang, seperti paus di ruang kosong
-for st,f0,f1,d,p,a in((2.0,392,247,6.5,-.6,.50),(4.2,370,233,5.5,.3,.26),(10.0,466,294,7.0,.6,.46),(16.0,349,185,7.5,-.3,.55),(18.0,330,196,5.5,.5,.26)):
-    u=np.clip((t-st)/d,0,1); f=f0*(f1/f0)**(u*u*(3-2*u))*(1+.016*np.sin(2*np.pi*4.1*t+p)*u)
-    ph=2*np.pi*np.cumsum(f)/SR; e=np.sin(np.pi*u)**1.5
-    x=(np.sin(ph)+.5*np.sin(1.4142*ph+1)+.35*np.sin(2.01*ph)+.18*np.sin(3.02*ph))*e*a; kering+=pan(x*.30,p); basah+=pan(x,p)
-# 4. tersedot: desis yang menguat lalu putus mendadak
-for st,d,p,k in((3.5,6.,.6,3),(14.5,6.5,-.6,4)):
-    u=np.clip((t-st)/d,0,1); e=u**3*(1-np.clip((u-.95)/.05,0,1)); x=derau(420,2400,k)*e*1.5; kering+=pan(x*.4,p); basah+=pan(x,p)
-# 5. dentum sangat jarang
-for st in(.4,9.6,21.5):
-    u=np.maximum(t-st,0); x=np.sin(2*np.pi*(44*u+11*(1-np.exp(-u*8)))+.8*np.sin(2*np.pi*88*u))*np.exp(-u*2.4)*(1-np.exp(-u*60))*1.0; kering+=pan(x*.6,0); basah+=pan(x*.6,0)
-R=int(SR*8); ir=rng.randn(R,2)*np.exp(-np.arange(R)/SR/2.0)[:,None]; ir[:int(.04*SR)]=0
-W=np.fft.rfft(np.vstack([ir,np.zeros((N-R,2))]),axis=0); fr=np.fft.rfftfreq(N,1/SR)[:,None]; W*=1/(1+(fr/1900)**2)
-w=np.fft.irfft(np.fft.rfft(basah,axis=0)*W,N,axis=0); o=kering+w/np.sqrt((w**2).mean())*.24
-F=np.fft.rfft(o,axis=0); F*=(1-np.exp(-(fr/32)**4)); o=np.fft.irfft(F,N,axis=0)
-o=np.tanh(o/np.abs(o).max()*1.6); o*=.86/np.abs(o).max()
-wavfile.write('lubang_hitam.wav',SR,(o*32767).astype(np.int16))
-m=o.mean(1); S=np.abs(np.fft.rfft(m))**2; f=np.fft.rfftfreq(N,1/SR)
-print('sambungan',abs(o[0]-o[-1]).max(),'rata beda antar sampel',np.abs(np.diff(o,axis=0)).mean()); print('rms',np.sqrt((o**2).mean()),'energi >150Hz %.0f%%'%(100*S[f>150].sum()/S.sum()), [round(float(np.sqrt((m[i*SR*2:(i+1)*SR*2]**2).mean())),2) for i in range(12)])
+SR=44100; KELUAR=sys.argv[1] if len(sys.argv)>1 else '.'
+class Lagu:
+    def __init__(s,T,bibit): s.T=T; s.N=int(SR*T); s.t=np.arange(s.N)/SR; s.r=np.random.RandomState(bibit); s.f=np.fft.rfftfreq(s.N,1/SR); s.F=np.fft.fftfreq(s.N,1/SR)
+    def goyang(s,B):                                       # gerak acak pelan -1..1, melingkar
+        A=np.exp(-(s.f/B)**2)*(s.f>0); x=np.fft.irfft(A*np.exp(2j*np.pi*s.r.rand(len(s.f))),s.N); return x/np.abs(x).max()
+    def pita(s,B):                                         # derau kompleks selebar B Hz: "napas" di sekitar satu nada
+        x=np.fft.ifft(np.exp(-(s.F/B)**2)*(s.r.randn(s.N)+1j*s.r.randn(s.N))); return x/np.sqrt((np.abs(x)**2).mean())
+    def saring(s,x,g): return np.fft.irfft(np.fft.rfft(x)*g(s.f),s.N)
+    def tetap(s,f,B): return (s.pita(B)*np.exp(2j*np.pi*round(f*s.T)/s.T*s.t)).real
+    def raung(s,mulai,lama,f0,puncak,f1,a,B=7):            # raungan: naik, menggantung, lalu runtuh; nadanya goyah kayak angin di ngarai
+        u=np.clip((s.t-mulai)/lama,0,1); f=np.exp(np.interp(u,[0,.28,.55,1],np.log([f0,puncak,puncak*.93,f1]))); k=int(SR*.5)|1; w=np.hanning(k); f=np.convolve(np.pad(f,k//2,'edge'),w/w.sum(),'valid')
+        f=f*(1+.022*s.goyang(1.6)+.010*s.goyang(5)); ph=2*np.pi*np.cumsum(f)/SR
+        e=np.sin(np.pi*u**.8)**2*(1+.45*s.goyang(.9)); return a*e*sum(g*(s.pita(B*m)*np.exp(1j*m*ph)).real for m,g in((1,1),(1.49,.42),(2.02,.34),(2.97,.14)))
+    def gema(s,x,lama,bibit):                              # ruang yang sangat luas: tanpa suara langsung, pantulan datang bertahap
+        n=min(int(SR*lama*2.6),s.N); q=np.random.RandomState(bibit); tt=np.arange(n)/SR; ir=q.randn(n)*np.exp(-tt/lama*1.6)*(1-np.exp(-tt/.28))
+        for d,g in((.21,60),(.47,45),(.83,32),(1.31,22)): ir[int(d*SR)]+=g*q.choice([-1,1])*.5
+        y=np.fft.irfft(np.fft.rfft(x)*np.fft.rfft(np.pad(ir,(0,s.N-n))),s.N); return y/np.sqrt((y**2).mean())*np.sqrt((x**2).mean())
+udara=lambda f:(1-np.exp(-(f/38)**4))/(1+(f/620)**2)/np.sqrt(1+(f/1400)**4)     # yang tersisa setelah menempuh jarak
+def tulis(nama,o):
+    o=o/np.abs(o).max(); o=np.tanh(o*1.25)/np.tanh(1.25)*.88; wavfile.write(nama+'.wav',SR,(o*32767).astype(np.int16)); subprocess.run(['ffmpeg','-v','error','-y','-i',nama+'.wav','-c:a','libvorbis','-q:a','5',f'{KELUAR}/{nama}.ogg'],check=True)
+    return o
+# ---- sumbernya
+L=Lagu(40.,11); tarik=lambda a,b,p=2:np.where((L.t>a)&(L.t<b),np.clip((L.t-a)/(b-a),0,1)**p*(1-np.clip((L.t-b+.35)/.35,0,1)),0)
+raungan=L.raung(1.0,9.5,150,232,118,1.0)+L.raung(4.0,8.,205,311,160,.42)+L.raung(15.,8.5,175,262,98,.85)+L.raung(24.5,11.,130,205,87,1.1)+L.raung(28.,8.,196,293,147,.50)
+gemuruh=(L.tetap(52,9)+.9*L.tetap(78,14)+.7*L.tetap(121,24)+.42*L.tetap(186,38))*np.clip(.42+.75*L.goyang(.16),.10,2)*(1+.35*L.goyang(2.2))
+guntur=sum(a*np.where(L.t>s,(1-np.exp(-(L.t-s)*3.))*np.exp(-np.maximum(L.t-s,0)*.62),0) for s,a in((13.2,1.),(23.6,.6),(36.4,.8)))*(L.tetap(64,22)+L.tetap(105,40)+.6*L.tetap(170,60))*(1+.6*L.goyang(5))
+sedot=(tarik(8,13.2)+.8*tarik(18.5,23.6)+.9*tarik(31,36.4))*L.saring(L.r.randn(L.N),lambda f:np.exp(-(np.log2(np.maximum(f,1)/430)/.8)**2))*3.2
+kering=1.15*raungan+.50*gemuruh+.62*guntur+.55*sedot
+o=L.saring(.20*kering+L.gema(kering,4.2,5),udara); o=tulis('lubang_hitam',np.roll(o,-int(2.2*SR)))     # (mulai tepat sebelum raungan pertama)
+# ---- ruangnya: lebih rendah, lebih lebar, panjangnya sengaja beda supaya gabungannya nggak pernah sama persis
+S=Lagu(31.,23); kan=[]
+for b in(1,2):
+    x=(S.tetap(44,6)+S.tetap(66,10)+.7*S.tetap(99,16)+.45*S.tetap(148,24))*np.clip(.5+.6*S.goyang(.12),.12,2)+.55*S.saring(S.r.randn(S.N),lambda f:np.exp(-(np.log2(np.maximum(f,1)/300)/.9)**2))*13*np.clip(.25+.6*S.goyang(.18),0,2)
+    kan.append(S.saring(.4*x+S.gema(x,3.5,30+b),lambda f:udara(f)))
+w=tulis('ruang',np.stack(kan,1))
+for n,x in(('sumber',o),('ruang',w.mean(1))):
+    y=np.fft.rfft(x); f=np.fft.rfftfreq(len(x),1/SR); y[f<180]=0; y=np.fft.irfft(y,len(x)); p=lambda z:[round(float(np.sqrt((z[i*SR:(i+2)*SR]**2).mean())),2) for i in range(0,len(z)//SR-1,2)]
+    print(n,'sambungan %.4f'%abs(x[0]-x[-1]),'\n semua',p(x),'\n >180Hz',p(y))
