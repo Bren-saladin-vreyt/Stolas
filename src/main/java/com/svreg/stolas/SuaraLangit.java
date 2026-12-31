@@ -54,6 +54,10 @@ public final class SuaraLangit {
 	private static final int MALAM_AURORA = 3;
 	private static final double AURORA_X = -0.8, AURORA_Z = 0.6;
 
+	/** nebula yang diam digeser ke selatan biar nggak kelewatan bulan (arah dunia, HARUS sama dengan PUTAR_NEBULA di lib/sky.glsl) */
+	private static final int MALAM_NEBULA = 4;
+	private static final Vec3 NEBULA = new Vec3(-0.3523, 0.6000, 0.7183).normalize();
+
 	private static final Tamu[] TAMU = {
 			new Tamu(2, -0.6382, -0.6183, 0.4587, 5.0, 24.0, "lubang_hitam", "ruang", 0.55f),
 			new Tamu(0, -0.7189, -0.2440, 0.6508, 12.0, 36.0, "galaksi", "galaksi_ruang", 0.24f),
@@ -192,7 +196,7 @@ public final class SuaraLangit {
 				sx = 0.0;
 				sy = -1.0;
 			}
-			arah = new Vec3(t.cx * sx - t.cy * sy, t.cx * sy + t.cy * sx, t.cz).normalize();
+			arah = diam && t.malam == MALAM_NEBULA ? NEBULA : new Vec3(t.cx * sx - t.cy * sy, t.cx * sy + t.cy * sx, t.cz).normalize();
 		}
 		t.arah = arah;
 		// di dalam ruangan atau gua: senyap
