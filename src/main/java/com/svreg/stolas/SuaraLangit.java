@@ -26,7 +26,7 @@ import java.util.Properties;
  */
 public final class SuaraLangit {
 	/**
-	 * Satu tamu: malamnya (indeks Moods.MALAM), arahnya di bola langit yang ikut muter sama matahari (HARUS sama dengan hC / gC /
+	 * Satu tamu: malamnya (indeks Moods.MALAM), arahnya di bola langit (HARUS sama dengan hC / gC /
 	 * pC di lib/sky.glsl), dan sudut dari crosshair (derajat): di dalam penuh suaranya penuh, di luar hilang tinggal samarnya.
 	 */
 	private static final class Tamu {
@@ -69,6 +69,8 @@ public final class SuaraLangit {
 	/** hasil hitungan tick ini: seberapa kelihatan (0-1), dan seberapa ditatap (0-1) */
 	private static float kelihatan, ditatap;
 	private static boolean tasogare;
+	/** setelan "Tamu Diam di Tempat" di shadernya: tamunya diam di tempatnya pas tengah malam (bawaan), atau ikut muter sama bintang */
+	private static boolean diam = true;
 	private static int cekShader;
 
 	private SuaraLangit() {
@@ -123,6 +125,11 @@ public final class SuaraLangit {
 			cekShader = 60;
 			Properties iris = baca(FabricLoader.getInstance().getConfigDir().resolve("iris.properties"));
 			tasogare = !"false".equals(iris.getProperty("enableShaders")) && iris.getProperty("shaderPack", "").toLowerCase().contains("tasogare");
+			if (tasogare) {
+				// Iris nyimpen setelan yang diubah pemain di samping berkas shadernya
+				Path pilihan = FabricLoader.getInstance().getGameDir().resolve("shaderpacks").resolve(iris.getProperty("shaderPack", "") + ".txt");
+				diam = !"false".equals(baca(pilihan).getProperty("TAMU_DIAM"));
+			}
 		}
 		for (Tamu t : TAMU) {
 			kelihatan = 0f;
@@ -164,6 +171,11 @@ public final class SuaraLangit {
 		double sx = -Math.sin(a), sy = Math.cos(a);
 		// di shader dia muncul pelan-pelan antara -0.25 dan -0.38
 		double k = halus((-sy - 0.25) / 0.13) * (1.0 - level.getRainLevel(1f));
+		if (diam) {
+			// lahir pas malam udah gelap, pergi menjelang subuh (HARUS sama dengan umurTamu di lib/sky.glsl)
+			double malam = Math.atan2(-sx, -sy);
+			k = halus((1.20 - malam) / 0.12) * (1.0 - halus((-malam - 1.08) / 0.12)) * (1.0 - level.getRainLevel(1f));
+		}
 		Vec3 pandang = mc.player.getViewVector(1f);
 		Vec3 arah;
 		if (t.malam == MALAM_AURORA) {
@@ -176,6 +188,10 @@ public final class SuaraLangit {
 			Vec3 tujuan = new Vec3(AURORA_X * Math.cos(tinggi), Math.sin(tinggi), AURORA_Z * Math.cos(tinggi));
 			arah = t.arah.lerp(tujuan, 0.15).normalize(); // geser pelan, jangan loncat telinga
 		} else {
+			if (diam) {
+				sx = 0.0;
+				sy = -1.0;
+			}
 			arah = new Vec3(t.cx * sx - t.cy * sy, t.cx * sy + t.cy * sx, t.cz).normalize();
 		}
 		t.arah = arah;
