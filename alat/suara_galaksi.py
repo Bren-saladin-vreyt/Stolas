@@ -5,7 +5,7 @@
 from pathlib import Path
 _d=Path(__file__).resolve().parent; _s=_d/'suara_lubang_hitam.py'
 exec((_s if _s.exists() else _d/'buat.py').read_text().split('# ---- sumbernya')[0])   # (alat-alat yang sama)
-terang=lambda f:(1-np.exp(-(f/85)**4))/(1+(f/2100)**2)/np.sqrt(1+(f/4200)**4)
+jauh=lambda f:(1-np.exp(-(f/95)**4))/(1+(f/820)**2)/np.sqrt(1+(f/2300)**4)      # yang tersisa setelah menempuh jarak yang sangat jauh
 n=lambda x:x/np.sqrt((x**2).mean())
 def fasa(L,f):                                             # fase dari frekuensi yang berubah, dipaskan supaya genap satu putaran
     ph=np.cumsum(f)/SR; return 2*np.pi*(ph-L.t/L.T*(ph[-1]-np.round(ph[-1])))
@@ -33,12 +33,14 @@ for s,d,p in((6.,9.,620),(24.,11.,500),(43.,9.,700)):
     u=np.clip((L.t-s)/d,0,1); lewat+=(L.pita(70)*np.exp(1j*2*np.pi*np.cumsum(230+p*np.sin(np.pi*u)**1.5)/SR)).real*np.sin(np.pi*u)**2
 gemerisik=debu(L,5200,1300,5200,5,om)+.6*debu(L,1500,700,1600,9,om)
 kic=kicau(L,(12.5,33.0,51.0),17)
-o=L.saring(.10*n(badan)+.85*L.gema(n(badan),4.2,6)+.52*L.gema(n(lewat),4.0,11)+.16*n(gemerisik)+.36*L.gema(n(gemerisik),3.6,15)+.07*n(kic)+.40*L.gema(n(kic),5.2,19),terang)
+# nggak ada yang sampai langsung ke telinga: semuanya cuma pantulan, lewat dua ruang berurutan, dan kuatnya goyah kayak suara yang kebawa udara
+rata=lambda x,a,b,p,q:L.gema(L.gema(n(x),a,p),b,q)
+o=L.saring((.95*L.gema(n(badan),5.2,6)+.60*rata(lewat,2.4,5.0,11,12)+.62*rata(gemerisik,1.6,4.6,15,16)+.55*rata(kic,2.2,5.6,19,20))*(1+.20*L.goyang(.7)+.12*L.goyang(2.)),jauh)
 o=tulis('galaksi',o)
 S=Lagu(43.,167); kan=[]
 for b in(1,2):
     x=n(angin(S,170,.40,20,.08))*pasang(S,.35)+.55*n(angin(S,420,.60,60,.10))*pasang(S,.08); k=debu(S,2600,1600,5600,40+b,.4+.8*S.goyang(.12))
-    kan.append(S.saring(.15*n(x)+S.gema(n(x),4.0,120+b)+.13*n(k)+.24*S.gema(n(k),3.2,140+b),terang))
+    kan.append(S.saring(S.gema(n(x),5.0,120+b)+.20*S.gema(n(k),4.4,140+b),jauh))
 w=tulis('galaksi_ruang',np.stack(kan,1))
 if __name__=='__main__':
     for nm,x in(('sumber',o),('ruang',w.mean(1))): print(nm,'sambungan %.4f'%abs(x[0]-x[-1]),[round(float(np.sqrt((x[i*SR:(i+4)*SR]**2).mean())),2) for i in range(0,len(x)//SR-3,4)])
