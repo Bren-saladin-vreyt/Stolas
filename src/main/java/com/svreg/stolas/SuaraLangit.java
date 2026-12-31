@@ -50,10 +50,15 @@ public final class SuaraLangit {
 		}
 	}
 
+	/** aurora diam di tempatnya: membentang dari cakrawala ke arah ini (mata angin, HARUS sama dengan F di auroraSky) sampai lewat atas kepala */
+	private static final int MALAM_AURORA = 3;
+	private static final double AURORA_X = -0.8, AURORA_Z = 0.6;
+
 	private static final Tamu[] TAMU = {
 			new Tamu(2, -0.6382, -0.6183, 0.4587, 5.0, 24.0, "lubang_hitam", "ruang", 0.55f),
 			new Tamu(0, -0.7189, -0.2440, 0.6508, 12.0, 36.0, "galaksi", "galaksi_ruang", 0.24f),
 			new Tamu(4, -0.6000, -0.6400, 0.4800, 11.0, 34.0, "nebula", "nebula_ruang", 0.28f),
+			new Tamu(3, AURORA_X, 0.0, AURORA_Z, 16.0, 52.0, "aurora", "aurora_ruang", 0.26f),
 	};
 
 	/** seberapa kenceng raungannya selama belum ditatap, dan sisa suaranya kalau ketutup blok */
@@ -159,7 +164,19 @@ public final class SuaraLangit {
 		double sx = -Math.sin(a), sy = Math.cos(a);
 		// di shader dia muncul pelan-pelan antara -0.25 dan -0.38
 		double k = halus((-sy - 0.25) / 0.13) * (1.0 - level.getRainLevel(1f));
-		Vec3 arah = new Vec3(t.cx * sx - t.cy * sy, t.cx * sy + t.cy * sx, t.cz).normalize();
+		Vec3 pandang = mc.player.getViewVector(1f);
+		Vec3 arah;
+		if (t.malam == MALAM_AURORA) {
+			// suaranya datang dari bagian aurora yang paling dekat sama arah pandang
+			double maju = pandang.x * AURORA_X + pandang.z * AURORA_Z;
+			double tinggi = Math.max(Math.toRadians(15.0), Math.min(Math.toRadians(95.0), Math.atan2(pandang.y, maju)));
+			if (pandang.y < 0.0) {
+				tinggi = Math.toRadians(15.0);
+			}
+			arah = new Vec3(AURORA_X * Math.cos(tinggi), Math.sin(tinggi), AURORA_Z * Math.cos(tinggi));
+		} else {
+			arah = new Vec3(t.cx * sx - t.cy * sy, t.cx * sy + t.cy * sx, t.cz).normalize();
+		}
 		t.arah = arah;
 		// di dalam ruangan atau gua: senyap
 		Vec3 mata = mc.player.getEyePosition();
@@ -171,7 +188,7 @@ public final class SuaraLangit {
 		if (kena.getType() != HitResult.Type.MISS) {
 			k *= KETUTUP;
 		}
-		double sudut = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, mc.player.getViewVector(1f).dot(arah)))));
+		double sudut = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, pandang.dot(arah)))));
 		kelihatan = (float) k;
 		ditatap = (float) halus((t.hilang - sudut) / (t.hilang - t.penuh));
 	}

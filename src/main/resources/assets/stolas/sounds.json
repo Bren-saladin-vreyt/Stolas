@@ -49,5 +49,22 @@
 				"stream": true
 			}
 		]
+	},
+	"aurora": {
+		"subtitle": "subtitles.stolas.aurora",
+		"sounds": [
+			{
+				"name": "stolas:aurora",
+				"stream": true
+			}
+		]
+	},
+	"aurora_ruang": {
+		"sounds": [
+			{
+				"name": "stolas:aurora_ruang",
+				"stream": true
+			}
+		]
 	}
 }
