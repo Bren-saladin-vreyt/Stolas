@@ -1,9 +1,36 @@
 {
 	"lubang_hitam": {
 		"subtitle": "subtitles.stolas.lubang_hitam",
-		"sounds": [{"name": "stolas:lubang_hitam", "stream": true}]
+		"sounds": [
+			{
+				"name": "stolas:lubang_hitam",
+				"stream": true
+			}
+		]
 	},
 	"ruang": {
-		"sounds": [{"name": "stolas:ruang", "stream": true}]
+		"sounds": [
+			{
+				"name": "stolas:ruang",
+				"stream": true
+			}
+		]
+	},
+	"galaksi": {
+		"subtitle": "subtitles.stolas.galaksi",
+		"sounds": [
+			{
+				"name": "stolas:galaksi",
+				"stream": true
+			}
+		]
+	},
+	"galaksi_ruang": {
+		"sounds": [
+			{
+				"name": "stolas:galaksi_ruang",
+				"stream": true
+			}
+		]
 	}
 }
