@@ -6,8 +6,11 @@
 	"client": [
 		"CameraMixin",
 		"GameRendererMixin",
+		"EntityMixin",
 		"GuiMixin",
-		"LevelMixin"
+		"KeyboardInputMixin",
+		"LevelMixin",
+		"MinecraftMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

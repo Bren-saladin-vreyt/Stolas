@@ -21,13 +21,13 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Stolas: photo mode. Panel foto lewat tombol K, Esc -> tombol Stolas, atau /stolas.
- * /stolas reset buat balikin semua ke normal.
+ * /stolas freecam atau tombol J buat free cam, /stolas reset buat balikin semua ke normal.
  */
 public class Stolas implements ClientModInitializer {
 	public static final String MOD_ID = "stolas";
 	public static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
 
-	private static KeyMapping keyPanel;
+	private static KeyMapping keyPanel, keyBebas;
 	private static boolean openNextTick;
 
 	@Override
@@ -35,7 +35,15 @@ public class Stolas implements ClientModInitializer {
 		LOG.info("Stolas loaded");
 		keyPanel = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.stolas.panel", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, KeyMapping.Category.MISC));
 
+		keyBebas = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.stolas.freecam", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, KeyMapping.Category.MISC));
+
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			while (keyBebas.consumeClick()) {
+				if (mc.screen == null) {
+					FreeCam.ganti(mc);
+				}
+			}
+			FreeCam.tick(mc);
 			if (openNextTick && mc.screen == null) {
 				openNextTick = false;
 				mc.setScreen(new PhotoScreen());
@@ -58,7 +66,10 @@ public class Stolas implements ClientModInitializer {
 		});
 
 		// masuk dunia / server: mulai dari normal lagi
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> PhotoState.reset());
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			FreeCam.mati(client);
+			PhotoState.reset();
+		});
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
 				ClientCommandManager.literal("stolas")
@@ -67,8 +78,13 @@ public class Stolas implements ClientModInitializer {
 							return 1;
 						})
 						.then(ClientCommandManager.literal("reset").executes(c -> {
+							FreeCam.mati(c.getSource().getClient());
 							PhotoState.reset();
 							c.getSource().sendFeedback(Component.literal("§d[Stolas]§r Semua balik normal"));
+							return 1;
+						}))
+						.then(ClientCommandManager.literal("freecam").executes(c -> {
+							FreeCam.ganti(c.getSource().getClient());
 							return 1;
 						}))
 		));

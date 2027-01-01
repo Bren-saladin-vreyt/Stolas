@@ -1,0 +1,6 @@
+net.minecraft.client.player.ClientInput|keyPresses|moveVector
+net.minecraft.client.player.KeyboardInput|tick
+net.minecraft.world.entity.player.Input|EMPTY
+net.minecraft.client.Minecraft|startAttack|continueAttack|startUseItem
+net.minecraft.world.entity.Entity|void turn
+net.minecraft.client.Camera|setup|setRotation|setPosition|detached

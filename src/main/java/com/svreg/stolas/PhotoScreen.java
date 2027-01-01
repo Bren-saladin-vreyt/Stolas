@@ -16,8 +16,9 @@ import java.util.Locale;
  */
 public class PhotoScreen extends Screen {
 	private static final int ROW = 22;
-	/** halaman yang kebuka: false = Kamera, true = Waktu. Diinget selama game nyala */
-	private static boolean waktu = false;
+	/** halaman yang kebuka. Diinget selama game nyala */
+	private static final int KAMERA = 0, BEBAS = 1, WAKTU = 2;
+	private static int halaman = KAMERA;
 	private int px, py, pw, ph;
 	private ValueSlider jam, senja, malam;
 	private Button camBtn, gridBtn, barsBtn, hudBtn;
@@ -33,7 +34,7 @@ public class PhotoScreen extends Screen {
 	@Override
 	protected void init() {
 		pw = Math.min(this.width - 12, 430);
-		ph = (waktu ? 3 : 4) * ROW + 8;
+		ph = (halaman == WAKTU ? 3 : 4) * ROW + 8;
 		px = this.width / 2 - pw / 2;
 		py = this.height - ph - 6;
 
@@ -43,10 +44,14 @@ public class PhotoScreen extends Screen {
 		int y = py + 4;
 
 		// pilihan halaman, nempel di atas panel sebelah kanan
-		tab(px + pw - 126, "Kamera", false);
-		tab(px + pw - 62, "Waktu", true);
+		tab(px + pw - 190, "Kamera", KAMERA);
+		tab(px + pw - 126, "Free cam", BEBAS);
+		tab(px + pw - 62, "Waktu", WAKTU);
 
-		if (waktu) {
+		if (halaman == BEBAS) {
+			halamanBebas(c1, c2, y, cw);
+			y += 3 * ROW;
+		} else if (halaman == WAKTU) {
 			halamanWaktu(c1, c2, y, cw);
 			y += 2 * ROW;
 		} else {
@@ -56,14 +61,14 @@ public class PhotoScreen extends Screen {
 		tombol(y);
 	}
 
-	private void tab(int x, String nama, boolean ke) {
+	private void tab(int x, String nama, int ke) {
 		Button b = this.addRenderableWidget(Button.builder(Component.literal(nama), q -> {
-					waktu = ke;
+					halaman = ke;
 					this.rebuildWidgets();
 				})
 				.pos(x, py - 18).size(62, 16)
 				.build());
-		b.active = waktu != ke;
+		b.active = halaman != ke;
 	}
 
 	private void halamanKamera(int c1, int c2, int y, int cw) {
@@ -107,6 +112,52 @@ public class PhotoScreen extends Screen {
 				},
 				v -> "Tinggi: " + (int) v + "°"));
 		jam = this.addRenderableWidget(sliderJam(c2, y, cw));
+	}
+
+	/** kamera lepas dari karakter: nyalain, tutup panelnya, terus terbang pakai tombol gerak */
+	private void halamanBebas(int c1, int c2, int y, int cw) {
+		this.addRenderableWidget(Button.builder(onOff("Free cam: ", FreeCam.nyala()), b -> {
+					FreeCam.ganti(this.minecraft);
+					this.rebuildWidgets();
+				})
+				.pos(c1, y).size(cw, 20)
+				.tooltip(Tooltip.create(Component.literal("Kamera terbang sendiri, karakter diam. Tutup panel, terus: gerak = jalan, lompat = naik, jongkok = turun, lari = ngebut. Tombol J buat nyala-matiin.")))
+				.build());
+		this.addRenderableWidget(Button.builder(onOff("Kunci ke karakter: ", FreeCam.kunci), b -> {
+					FreeCam.kunci = !FreeCam.kunci;
+					this.rebuildWidgets();
+				})
+				.pos(c2, y).size(cw, 20)
+				.tooltip(Tooltip.create(Component.literal("Kamera selalu ngadep karakter kamu. Jalan ke samping jadi muterin dia.")))
+				.build());
+
+		y += ROW;
+		this.addRenderableWidget(new ValueSlider(c1, y, cw, 20, 1, 20, 0.5,
+				() -> FreeCam.laju,
+				v -> FreeCam.laju = (float) v,
+				v -> "Laju: " + one(v) + " blok/dtk"));
+		this.addRenderableWidget(new ValueSlider(c2, y, cw, 20, 1.5, 16, 0.5,
+				() -> FreeCam.jarak,
+				v -> FreeCam.jarak = (float) v,
+				v -> "Jarak sudut: " + one(v) + " blok"));
+
+		// sudut siap pakai, semuanya ngadep karakter
+		y += ROW;
+		String[] nama = {"Depan", "Serong", "Samping", "Belakang", "Atas", "Bawah"};
+		float[] putar = {0f, 35f, 90f, 180f, 20f, 25f}, naik = {3f, 8f, 3f, 12f, 65f, -14f};
+		int gap = 6, bw = (pw - gap * 7) / 6;
+		for (int i = 0; i < nama.length; i++) {
+			float p = putar[i], n = naik[i];
+			this.addRenderableWidget(Button.builder(Component.literal(nama[i]), b -> {
+						boolean baru = !FreeCam.nyala();
+						FreeCam.sudut(this.minecraft, p, n);
+						if (baru) {
+							this.rebuildWidgets();
+						}
+					})
+					.pos(c1 + i * (bw + gap), y).size(bw, 20)
+					.build());
+		}
 	}
 
 	/** jam + suasana harian shader Tasogare. Di shader lain yang ngaruh cuma jam dan bentuk bulannya */
@@ -169,6 +220,11 @@ public class PhotoScreen extends Screen {
 		int bw = (pw - gap * 7) / 6;
 		int x = px + gap;
 		camBtn = this.addRenderableWidget(Button.builder(Component.empty(), b -> {
+					if (FreeCam.nyala()) {
+						FreeCam.mati(this.minecraft);
+						this.rebuildWidgets();
+						return;
+					}
 					CameraType next = switch (this.minecraft.options.getCameraType()) {
 						case FIRST_PERSON -> CameraType.THIRD_PERSON_BACK;
 						case THIRD_PERSON_BACK -> CameraType.THIRD_PERSON_FRONT;
@@ -206,6 +262,8 @@ public class PhotoScreen extends Screen {
 				.build());
 		x += bw + gap;
 		this.addRenderableWidget(Button.builder(Component.literal("Reset").withStyle(ChatFormatting.YELLOW), b -> {
+					FreeCam.mati(this.minecraft);
+					FreeCam.kunci = false;
 					PhotoState.reset();
 					this.rebuildWidgets();
 				})
@@ -222,6 +280,7 @@ public class PhotoScreen extends Screen {
 
 	/** geser slider orang ketiga: nyalain kamera bebas, dan pindah ke orang ketiga kalau masih orang pertama */
 	private void orbitTouched() {
+		FreeCam.mati(this.minecraft);
 		PhotoState.orbitOn = true;
 		if (this.minecraft.options.getCameraType() == CameraType.FIRST_PERSON) {
 			this.minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -238,7 +297,7 @@ public class PhotoScreen extends Screen {
 		if (camBtn == null) {
 			return;
 		}
-		camBtn.setMessage(Component.literal(switch (this.minecraft.options.getCameraType()) {
+		camBtn.setMessage(Component.literal(FreeCam.nyala() ? "Kamera: Bebas" : switch (this.minecraft.options.getCameraType()) {
 			case FIRST_PERSON -> "Kamera: 1";
 			case THIRD_PERSON_BACK -> "Kamera: Blkg";
 			case THIRD_PERSON_FRONT -> "Kamera: Dpn";

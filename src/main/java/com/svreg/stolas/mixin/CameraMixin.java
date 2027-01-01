@@ -1,5 +1,6 @@
 package com.svreg.stolas.mixin;
 
+import com.svreg.stolas.FreeCam;
 import com.svreg.stolas.PhotoState;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
@@ -14,6 +15,7 @@ import org.joml.Quaternionf;
 
 /**
  * Setelah Minecraft selesai naruh kamera:
+ * - free cam: kamera di tempatnya sendiri, lepas dari karakter
  * - orang ketiga: kamera dipindah sesuai jarak + putaran pilihan sendiri (ngorbit di sekitar kepala pemain)
  * - kemiringan: kamera diputar di sumbu depan (roll)
  */
@@ -36,7 +38,11 @@ public abstract class CameraMixin {
 
 	@Inject(method = "setup", at = @At("TAIL"))
 	private void stolas$setup(Level level, Entity entity, boolean detached, boolean thirdPersonReverse, float partialTick, CallbackInfo ci) {
-		if (PhotoState.orbitOn && detached && entity != null) {
+		if (FreeCam.nyala() && entity != null) {
+			Vec3 p = FreeCam.posisi(partialTick);
+			this.setRotation(FreeCam.yaw(), FreeCam.pitch());
+			this.setPosition(p);
+		} else if (PhotoState.orbitOn && detached && entity != null) {
 			float yaw = this.yRot() + PhotoState.orbitYaw;
 			float pitch = Math.max(-89.9f, Math.min(89.9f, this.xRot() + PhotoState.orbitPitch));
 			Vec3 pivot = entity.getEyePosition(partialTick);
